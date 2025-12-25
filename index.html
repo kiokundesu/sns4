@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一 - ICHI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@900&display=swap');
+        body { background: #000; color: #fff; font-family: 'Noto Serif JP', serif; overflow: hidden; }
+        .kanji-card { animation: fadeIn 1.2s ease-out forwards; text-shadow: 0 0 30px rgba(255,255,255,0.5); }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); filter: blur(20px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
+    </style>
+</head>
+<body class="h-screen flex flex-col items-center justify-center">
+
+    <div id="display" class="text-[18rem] md:text-[25rem] leading-none select-none kanji-card">一</div>
+
+    <div class="fixed bottom-12 w-full max-w-xs px-6 flex flex-col gap-4">
+        <input type="text" id="input" maxlength="1" placeholder="一文字を刻む" 
+               class="w-full bg-transparent border-b-2 border-white/20 text-2xl py-2 outline-none text-center focus:border-white transition-all text-white">
+        <button id="send" class="text-xs tracking-[0.3em] border border-white/40 px-6 py-3 hover:bg-white hover:text-black transition-all">刻む</button>
+    </div>
+
+    <script>
+        const SB_URL = 'https://qyepcmfqikbogoabfmlm.supabase.co';
+        const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5ZXBjbWZxaWtib2dvYWJmbWxtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY2NzAzOTksImV4cCI6MjA4MjI0NjM5OX0.tWUdpuQWgrElX4DzPbtbHBvkHMYaLaSjc9DAz75nSfQ'; 
+
+        const display = document.getElementById('display');
+        const input = document.getElementById('input');
+        const sendBtn = document.getElementById('send');
+
+        async function fetchLatest() {
+            try {
+                const res = await fetch(`${SB_URL}/rest/v1/posts?select=content&order=created_at.desc&limit=1`, {
+                    headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+                });
+                const data = await res.json();
+                if (data && data.length > 0 && display.innerText !== data[0].content) {
+                    display.innerText = data[0].content;
+                    display.style.animation = 'none';
+                    display.offsetHeight; 
+                    display.style.animation = 'fadeIn 1s ease-out forwards';
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        sendBtn.onclick = async () => {
+            const val = input.value.trim();
+            if (val.length === 1) {
+                sendBtn.innerText = "刻み中...";
+                sendBtn.disabled = true;
+                try {
+                    await fetch(`${SB_URL}/rest/v1/posts`, {
+                        method: 'POST',
+                        headers: { 
+                            'apikey': SB_KEY, 
+                            'Authorization': `Bearer ${SB_KEY}`,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'return=minimal'
+                        },
+                        body: JSON.stringify({ content: val })
+                    });
+                    input.value = '';
+                    fetchLatest();
+                } catch (e) { alert("送信エラー"); }
+                sendBtn.innerText = "刻む";
+                sendBtn.disabled = false;
+            }
+        };
+
+        setInterval(fetchLatest, 3000);
+        fetchLatest();
+    </script>
+</body>
+</html>
